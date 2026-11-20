@@ -1,0 +1,2 @@
+fixtures/events/*.json -text
+fixtures/*.json text eol=lf

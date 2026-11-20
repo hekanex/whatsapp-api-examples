@@ -1,0 +1,1 @@
+{"event":"message.failed","version":"v2","delivery_id":"dlv-13","timestamp":"2026-11-21T14:03:11Z","data":{"instance_id":"inst-uuid-1","message_id":"wamid.ENVIO3","delivery_id":"zzz999","whatsapp_error":{"code":131047,"title":"Re-engagement message"}}}

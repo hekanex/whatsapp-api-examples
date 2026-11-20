@@ -1,0 +1,9 @@
+{
+  "name": "pulsechat-webhook-example-node",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Receptor de webhooks y envíos de la API de WhatsApp de PulseChat (Hekanex). Sin dependencias.",
+  "scripts": { "start": "node receiver.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

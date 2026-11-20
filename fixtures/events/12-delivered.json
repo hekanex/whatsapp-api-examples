@@ -1,0 +1,1 @@
+{"event":"message.delivered","version":"v2","delivery_id":"dlv-12","timestamp":"2026-11-21T14:03:11Z","data":{"instance_id":"inst-uuid-1","message_id":"wamid.ENVIO1","delivery_id":"abcdef123456"}}

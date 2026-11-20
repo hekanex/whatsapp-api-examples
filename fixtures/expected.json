@@ -1,0 +1,19 @@
+{
+  "01-text": "text:Hola, ¿tienen cupos?",
+  "02-button": "tap:button_reply:sub_ok:ctx=wamid.ENVIO1",
+  "03-list": "tap:list_reply:prov_chiquitos:ctx=wamid.ENVIO2",
+  "04-image": "media:image:Mi pedido",
+  "05-document": "media:document:-",
+  "06-location": "location:-17.7833,-63.1821",
+  "07-contacts": "contacts:1",
+  "08-reaction": "reaction:👍",
+  "09-reaction-removed": "reaction:removed",
+  "10-unsupported": "unsupported:pollCreationMessage",
+  "11-sent": "sent:to=000000000000:delivery=abcdef123456",
+  "12-delivered": "status:message.delivered:abcdef123456",
+  "13-failed": "failed:131047:zzz999",
+  "14-disconnected": "instance:disconnected",
+  "15-sandbox-button": "tap:button_reply:sub_no:ctx=wamid.SBX1",
+  "17-sample": "sample:interactive",
+  "16-unknown-event": "ignored:flow.completed"
+}

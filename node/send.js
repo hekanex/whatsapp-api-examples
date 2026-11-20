@@ -21,10 +21,13 @@ const sendButtons = (instanceId, to, text, buttons) => post(`/instances/${instan
 const sendList = (instanceId, to, text, sections, button_text = 'Ver opciones') =>
   post(`/instances/${instanceId}/messages`, { type: 'list', to, text, button_text, sections });
 
+/** Cualquier tipo: `message` es el cuerpo sin `to` (`{ type: 'cta_url', text, url, cta_text }`, `{ type: 'location_request', text }`…). */
+const sendMessage = (instanceId, to, message) => post(`/instances/${instanceId}/messages`, { to, ...message });
+
 /** Lo mismo por el sandbox (clave nx_test_): tu teléfono tiene que haber enviado `join <código>` al número del sandbox. */
 const sandbox = (body) => post('/sandbox/messages', body);
 
-module.exports = { sendText, sendButtons, sendList, sandbox };
+module.exports = { sendText, sendButtons, sendList, sendMessage, sandbox };
 
 if (require.main === module) {
   // node send.js 59170000000 "Hola" [instanceId]   — sin instanceId usa el sandbox

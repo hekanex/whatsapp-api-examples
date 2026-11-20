@@ -1,0 +1,20 @@
+{
+  "01-text": "instance:buttons:sub_ok,sub_no",
+  "02-button": "instance:text:¡Listo, te avisamos!",
+  "03-list": "instance:text:Elegiste: Chiquitos",
+  "04-image": "none",
+  "05-document": "none",
+  "06-location": "none",
+  "07-contacts": "none",
+  "08-reaction": "none",
+  "09-reaction-removed": "none",
+  "10-unsupported": "none",
+  "11-sent": "none",
+  "12-delivered": "none",
+  "13-failed": "none",
+  "14-disconnected": "none",
+  "15-sandbox-button": "sandbox:text:Está bien, no te molestamos.",
+  "17-sample": "none",
+  "16-unknown-event": "none",
+  "18-sandbox-text": "sandbox:buttons:sub_ok,sub_no"
+}

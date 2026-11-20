@@ -14,7 +14,7 @@ def verify_signature(raw_body: bytes, header: str | None, secret: str) -> bool:
 
 
 def summarize(envelope: dict) -> str:
-    """Un resumen de una línea de lo que pasó: es lo que comparan las pruebas de los tres lenguajes."""
+    """Un resumen de una línea de lo que pasó: es lo que comparan las pruebas de los cinco lenguajes."""
     event, data = envelope.get("event"), envelope.get("data") or {}
     # Las entregas de ejemplo de «Probar» traen sample: true (y vienen de 000000000000): se reconocen y no se procesan.
     if data.get("sample") is True:
@@ -48,6 +48,39 @@ def summarize(envelope: dict) -> str:
     if event in ("instance.connected", "instance.disconnected"):
         return f"instance:{event.split('.')[1]}"
     return f"ignored:{event}"
+
+
+def reply_for(envelope: dict) -> dict | None:
+    """Qué contesta este ejemplo a un evento, sin enviar nada (por eso se puede probar). None = no contesta.
+
+    Contesta por la misma vía por la que llegó el mensaje: la línea del evento (`instance_id`) o el sandbox.
+    """
+    d = envelope.get("data") or {}
+    if envelope.get("event") != "message.received" or d.get("sample") is True:
+        return None  # a una muestra de «Probar» nunca se le contesta
+    via = "sandbox" if d.get("instance_id") == "sandbox" else "instance"
+
+    def reply(message: dict) -> dict:
+        return {"via": via, "instance_id": d.get("instance_id"), "to": d.get("from"), "message": message}
+
+    if d.get("type") == "text":
+        return reply({"type": "buttons", "text": f'Recibí: "{d["text"]}". ¿Querés avisos?',
+                      "buttons": [{"id": "sub_ok", "text": "Sí"}, {"id": "sub_no", "text": "No"}]})
+    if d.get("type") == "interactive":
+        # El `id` es el que vos pusiste en el botón o en la fila de la lista: no hace falta comparar por el texto.
+        i = d["interactive"]
+        text = {"sub_ok": "¡Listo, te avisamos!", "sub_no": "Está bien, no te molestamos."}.get(i["id"], f"Elegiste: {i.get('title')}")
+        return reply({"type": "text", "text": text})
+    return None
+
+
+def describe_reply(r: dict | None) -> str:
+    """La respuesta en una línea: es lo que comparan las pruebas de los cinco lenguajes."""
+    if not r:
+        return "none"
+    m = r["message"]
+    detail = ",".join(b["id"] for b in m["buttons"]) if m["type"] == "buttons" else m["text"]
+    return f"{r['via']}:{m['type']}:{detail}"
 
 
 class Deduper:

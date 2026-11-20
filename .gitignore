@@ -5,3 +5,5 @@ target/
 .env
 .idea/
 .vscode/
+# registros del receptor (LOG_FILE): traen teléfonos y textos
+*.jsonl

@@ -15,5 +15,6 @@
   "14-disconnected": "instance:disconnected",
   "15-sandbox-button": "tap:button_reply:sub_no:ctx=wamid.SBX1",
   "17-sample": "sample:interactive",
-  "16-unknown-event": "ignored:flow.completed"
+  "16-unknown-event": "ignored:flow.completed",
+  "18-sandbox-text": "text:Hola desde el sandbox"
 }

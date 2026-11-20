@@ -8,8 +8,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** La lógica pura del receptor: verificar la firma y entender cada evento. Sin servidor, para poder probarla. */
 public final class Webhook {
@@ -34,7 +38,7 @@ public final class Webhook {
         return v.isMissingNode() || v.isNull() ? fallback : v.asText();
     }
 
-    /** Un resumen de una línea de lo que pasó: es lo que comparan las pruebas de los tres lenguajes. */
+    /** Un resumen de una línea de lo que pasó: es lo que comparan las pruebas de los cinco lenguajes. */
     public static String summarize(JsonNode envelope) {
         String event = envelope.path("event").asText();
         JsonNode d = envelope.path("data");
@@ -74,6 +78,53 @@ public final class Webhook {
             case "instance.connected": case "instance.disconnected": return "instance:" + event.split("\\.")[1];
             default: return "ignored:" + event;
         }
+    }
+
+    /** Una respuesta del ejemplo: por dónde sale ({@code sandbox} o {@code instance}), por qué línea, a quién y qué mensaje. */
+    public record Reply(String via, String instanceId, String to, Map<String, Object> message) {}
+
+    /**
+     * Qué contesta este ejemplo a un evento, sin enviar nada (por eso se puede probar). {@code null} = no contesta.
+     * Contesta por la misma vía por la que llegó el mensaje: la línea del evento ({@code instance_id}) o el sandbox.
+     */
+    public static Reply replyFor(JsonNode envelope) {
+        JsonNode d = envelope.path("data");
+        // a una muestra de «Probar» nunca se le contesta
+        if (!envelope.path("event").asText().equals("message.received") || d.path("sample").asBoolean(false)) return null;
+        String instanceId = d.path("instance_id").asText();
+        String via = instanceId.equals("sandbox") ? "sandbox" : "instance";
+        String to = d.path("from").asText();
+        Map<String, Object> m = new LinkedHashMap<>();
+        switch (d.path("type").asText()) {
+            case "text":
+                m.put("type", "buttons");
+                m.put("text", "Recibí: \"" + d.path("text").asText() + "\". ¿Querés avisos?");
+                m.put("buttons", List.of(Map.of("id", "sub_ok", "text", "Sí"), Map.of("id", "sub_no", "text", "No")));
+                return new Reply(via, instanceId, to, m);
+            case "interactive": {
+                // El id es el que vos pusiste en el botón o en la fila de la lista: no hace falta comparar por el texto.
+                JsonNode i = d.path("interactive");
+                String id = i.path("id").asText();
+                m.put("type", "text");
+                m.put("text", id.equals("sub_ok") ? "¡Listo, te avisamos!"
+                        : id.equals("sub_no") ? "Está bien, no te molestamos."
+                        : "Elegiste: " + i.path("title").asText());
+                return new Reply(via, instanceId, to, m);
+            }
+            default:
+                return null;
+        }
+    }
+
+    /** La respuesta en una línea: es lo que comparan las pruebas de los cinco lenguajes. */
+    @SuppressWarnings("unchecked")
+    public static String describeReply(Reply r) {
+        if (r == null) return "none";
+        String type = (String) r.message().get("type");
+        String detail = type.equals("buttons")
+                ? ((List<Map<String, String>>) r.message().get("buttons")).stream().map(b -> b.get("id")).collect(Collectors.joining(","))
+                : (String) r.message().get("text");
+        return r.via() + ":" + type + ":" + detail;
     }
 
     /** Recuerda los {@code delivery_id} ya vistos: la API reintenta una entrega si no le respondés 2xx. */

@@ -37,6 +37,11 @@ def send_list(instance_id: str, to: str, text: str, sections: list[dict], button
     return post(f"/instances/{instance_id}/messages", {"type": "list", "to": to, "text": text, "button_text": button_text, "sections": sections})
 
 
+def send_message(instance_id: str, to: str, message: dict) -> dict:
+    """Cualquier tipo: `message` es el cuerpo sin `to` ({"type": "cta_url", "text", "url", "cta_text"}, …)."""
+    return post(f"/instances/{instance_id}/messages", {"to": to, **message})
+
+
 def sandbox(body: dict) -> dict:
     """Lo mismo por el sandbox (clave nx_test_): tu teléfono tiene que haber enviado `join <código>`."""
     return post("/sandbox/messages", body)

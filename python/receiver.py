@@ -2,15 +2,16 @@
 
     WEBHOOK_SECRET=whsec_...   el secreto que te mostró el panel al crear el webhook
     PORT=3000                  (opcional)
-    API_KEY / INSTANCE_ID      (opcionales) si los ponés, el ejemplo responde a lo que le escriben
+    API_KEY=nx_live_/nx_test_  (opcional) si la ponés, el ejemplo contesta por la misma vía por la que llegó el mensaje:
+                               la línea del evento o el sandbox
 """
 import json
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from send import send_buttons, send_text
-from webhook import Deduper, summarize, verify_signature
+from send import sandbox, send_message
+from webhook import Deduper, reply_for, summarize, verify_signature
 
 SECRET = os.environ.get("WEBHOOK_SECRET", "")
 PORT = int(os.environ.get("PORT", "3000"))
@@ -28,7 +29,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
         envelope = json.loads(raw)
         if deduper.seen(envelope.get("delivery_id", "")):
-            return  # un reintento de algo que ya procesaste
+            print(f"reintento descartado: {envelope.get('delivery_id')}", flush=True)
+            return  # ya lo procesaste
         print(summarize(envelope), flush=True)
         threading.Thread(target=react, args=(envelope,), daemon=True).start()
 
@@ -37,20 +39,20 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def react(envelope: dict) -> None:
-    """Lo que hace tu negocio con cada evento. Acá, un ejemplo mínimo."""
-    instance_id, d = os.environ.get("INSTANCE_ID"), envelope.get("data", {})
-    if not instance_id or not os.environ.get("API_KEY"):
+    """Lo que hace tu negocio con cada evento. Acá, un ejemplo mínimo: la decisión está en `reply_for` (webhook.py)."""
+    d = envelope.get("data") or {}
+    if envelope.get("event") == "message.failed" and (d.get("whatsapp_error") or {}).get("code") == 131047:
+        print("Pasaron más de 24 h desde que te escribió: para hablarle hace falta una plantilla aprobada.")
         return
-    if d.get("sample") is True:  # una muestra de «Probar»: nunca se responde
+    r = reply_for(envelope)
+    if not r or not os.environ.get("API_KEY"):
         return
     try:
-        if envelope["event"] == "message.received" and d["type"] == "text":
-            send_buttons(instance_id, d["from"], f'Recibí: "{d["text"]}". ¿Querés avisos?', [{"id": "sub_ok", "text": "Sí"}, {"id": "sub_no", "text": "No"}])
-        elif envelope["event"] == "message.received" and d["type"] == "interactive":
-            # El `id` es el que vos pusiste en el botón: no hace falta comparar por el texto.
-            send_text(instance_id, d["from"], "¡Listo, te avisamos!" if d["interactive"]["id"] == "sub_ok" else "Está bien, no te molestamos.")
-        elif envelope["event"] == "message.failed" and (d.get("whatsapp_error") or {}).get("code") == 131047:
-            print("Pasaron más de 24 h desde que te escribió: para hablarle hace falta una plantilla aprobada.")
+        if r["via"] == "sandbox":
+            sent = sandbox({"to": r["to"], **r["message"]})
+        else:
+            sent = send_message(r["instance_id"], r["to"], r["message"])
+        print(f"  → respondí {r['message']['type']} (delivery_id {sent.get('delivery_id')})", flush=True)
     except Exception as e:  # noqa: BLE001
         print("no pude responder:", e)
 

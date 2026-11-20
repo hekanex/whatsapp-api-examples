@@ -1,6 +1,6 @@
 # Ejemplos de la API de WhatsApp de PulseChat (Hekanex)
 
-Tres ejemplos mínimos y completos para **enviar** mensajes y **recibir** lo que te escriben con la API de developers de PulseChat, en **Node.js**, **Python** y **Java**. Sin frameworks: cada ejemplo se lee de arriba abajo en unos minutos y se copia a tu proyecto.
+Cinco ejemplos mínimos y completos para **enviar** mensajes y **recibir** lo que te escriben con la API de developers de PulseChat, en **Node.js**, **Python**, **Java**, **Go** y **PHP**. Sin frameworks: cada ejemplo se lee de arriba abajo en unos minutos y se copia a tu proyecto.
 
 Cada uno hace lo mismo:
 
@@ -17,8 +17,8 @@ Cada uno hace lo mismo:
 1. Pedí una clave de **test** (`nx_test_…`) y tu **código de unión** en el panel de developers de PulseChat.
 2. Desde tu teléfono, enviá `join <código>` al número del sandbox. La sesión dura 72 horas.
 3. Creá un webhook en el panel apuntando a tu receptor (con [ngrok](https://ngrok.com): `ngrok http 3000`) y guardá el **secreto** que te muestra una sola vez.
-4. Levantá el receptor de tu lenguaje (abajo).
-5. Mandate un mensaje: `API_KEY=nx_test_… node node/send.js 5917XXXXXXX "Hola"`. Contestá o tocá un botón desde el teléfono y mirá cómo llega a tu receptor.
+4. Levantá el receptor de tu lenguaje (abajo) con `API_KEY=nx_test_…`: así también **contesta**, por el sandbox.
+5. Escribile algo al número del sandbox: el receptor te responde con dos botones y, cuando tocás uno, te contesta según su `id`. Para probar todos los tipos de una vez: `API_KEY=nx_test_… node node/try-all.js 5917XXXXXXX`.
 
 Con el sandbox podés enviar texto, botones, listas, enlaces y pedido de ubicación, y todo lo que escribas llega a tu webhook `v2` mientras tu sesión esté activa. Para medios, plantillas y Flows hace falta una instancia real (Cloud API).
 
@@ -26,9 +26,11 @@ Con el sandbox podés enviar texto, botones, listas, enlaces y pedido de ubicaci
 
 ```bash
 cd node
-WEBHOOK_SECRET=whsec_... node receiver.js          # el receptor, en :3000/webhook
-API_KEY=nx_test_... node send.js 5917XXXXXXX "Hola" # enviar por el sandbox
-node test.js                                        # las pruebas
+WEBHOOK_SECRET=whsec_... API_KEY=nx_test_... LOG_FILE=prueba.jsonl node receiver.js  # el receptor, en :3000/webhook
+API_KEY=nx_test_... node send.js 5917XXXXXXX "Hola"   # un texto por el sandbox
+API_KEY=nx_test_... node try-all.js 5917XXXXXXX        # un mensaje de cada tipo (texto, botones, lista, enlace, ubicación)
+node report.js prueba.jsonl                           # qué llegó y si cada toque quedó unido a su envío
+npm test                                              # las pruebas (también levanta el receptor por HTTP)
 ```
 
 ## Python (3.10 o más)
@@ -51,7 +53,31 @@ WEBHOOK_SECRET=whsec_... java -cp "target/classes:$(mvn -q dependency:build-clas
 
 (En Windows el separador del classpath es `;`.)
 
-Para que el ejemplo **responda solo**, agregá `API_KEY` e `INSTANCE_ID` al receptor: contesta con botones a un texto, y a un toque con un mensaje según el `id` del botón.
+## Go (1.22 o más)
+
+```bash
+cd go
+go test ./...                                        # las pruebas
+WEBHOOK_SECRET=whsec_... go run ./cmd/receiver       # el receptor, en :3000/webhook
+API_KEY=nx_test_... go run ./cmd/send 5917XXXXXXX "Hola"
+```
+
+Solo la biblioteca estándar. La lógica está en el paquete `pulsechat` (`webhook.go` y `send.go`): importalo desde tu servicio o copiá los dos archivos.
+
+## PHP (8.1 o más)
+
+```bash
+cd php
+php test.php                                                   # las pruebas
+WEBHOOK_SECRET=whsec_... php -S 0.0.0.0:3000 receiver.php      # el receptor, con el servidor de PHP
+API_KEY=nx_test_... php send.php 5917XXXXXXX "Hola"
+```
+
+Sin PHP instalado, con Docker desde la raíz del repo: `docker run --rm -v "$PWD:/app" -w /app/php php:8.3-cli php test.php`. Sin Composer ni extensiones extra. En PHP cada pedido es un proceso nuevo: los `delivery_id` vistos se anotan en un archivo (en producción, tu base o Redis), y detrás de PHP-FPM el receptor corta la respuesta con `fastcgi_finish_request()` antes de procesar.
+
+Para que el ejemplo **responda solo**, agregá `API_KEY` al receptor: contesta por la misma vía por la que llegó el mensaje (la línea del evento, `instance_id`, o el sandbox). A un texto le responde con dos botones; a un toque, según el `id` del botón o de la fila de la lista. La decisión está en una función pura (`replyFor`, `reply_for` o `ReplyFor`) que las pruebas comparan en los cinco lenguajes.
+
+`LOG_FILE` (solo en Node) guarda cada entrega verificada, una por línea, y `report.js` la resume sin mostrar teléfonos. El archivo sí los trae: no lo subas a ningún repositorio (`*.jsonl` está en `.gitignore`).
 
 ## Lo que tenés que saber de los webhooks
 
@@ -75,9 +101,9 @@ Para que el ejemplo **responda solo**, agregá `API_KEY` e `INSTANCE_ID` al rece
 
 El envío devuelve un `delivery_id`; `message.sent` trae ese `delivery_id` junto al `message_id` de WhatsApp; y el toque trae `context.message_id` con ese mismo `message_id`. No hace falta comparar por el texto del botón.
 
-## Cómo se prueba que los tres hacen lo mismo
+## Cómo se prueba que los cinco hacen lo mismo
 
-`fixtures/` tiene 17 eventos de ejemplo **firmados** (cuerpos crudos, con datos inventados y el teléfono imposible `000000000000`), la firma de cada uno y el resumen esperado. Los tres lenguajes los leen y deben coincidir byte a byte. Para regenerarlos: `node fixtures/make-fixtures.js`.
+`fixtures/` tiene 18 eventos de ejemplo **firmados** (cuerpos crudos, con datos inventados y el teléfono imposible `000000000000`), la firma de cada uno, el resumen esperado y la respuesta esperada (`replies.json`). Los cinco lenguajes los leen y deben coincidir, y el CI los corre en cada push. Para regenerarlos: `node fixtures/make-fixtures.js`.
 
 ## Licencia
 

@@ -10,7 +10,7 @@ function verifySignature(rawBody, header, secret) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Un resumen de una línea de lo que pasó: es lo que comparan las pruebas de los tres lenguajes. */
+/** Un resumen de una línea de lo que pasó: es lo que comparan las pruebas de los cinco lenguajes. */
 function summarize(envelope) {
   const { event, data = {} } = envelope;
   // Las entregas de ejemplo de «Probar» traen sample: true (y vienen de 000000000000): se reconocen y no se procesan.
@@ -47,4 +47,32 @@ function createDeduper(max = 5000) {
   };
 }
 
-module.exports = { verifySignature, summarize, createDeduper };
+/**
+ * Qué contesta este ejemplo a un evento, sin enviar nada (por eso se puede probar). `null` = no contesta.
+ * Contesta por la misma vía por la que llegó el mensaje: la línea del evento (`instance_id`) o el sandbox.
+ */
+function replyFor(envelope) {
+  const { event, data: d = {} } = envelope;
+  if (event !== 'message.received' || d.sample === true) return null; // a una muestra de «Probar» nunca se le contesta
+  const via = d.instance_id === 'sandbox' ? 'sandbox' : 'instance';
+  const reply = (message) => ({ via, instanceId: d.instance_id, to: d.from, message });
+  if (d.type === 'text') {
+    return reply({ type: 'buttons', text: `Recibí: "${d.text}". ¿Querés avisos?`, buttons: [{ id: 'sub_ok', text: 'Sí' }, { id: 'sub_no', text: 'No' }] });
+  }
+  if (d.type === 'interactive') {
+    // El `id` es el que vos pusiste en el botón o en la fila de la lista: no hace falta comparar por el texto.
+    const { id, title } = d.interactive;
+    const text = id === 'sub_ok' ? '¡Listo, te avisamos!' : id === 'sub_no' ? 'Está bien, no te molestamos.' : `Elegiste: ${title}`;
+    return reply({ type: 'text', text });
+  }
+  return null;
+}
+
+/** La respuesta en una línea: es lo que comparan las pruebas de los cinco lenguajes. */
+function describeReply(r) {
+  if (!r) return 'none';
+  const m = r.message;
+  return `${r.via}:${m.type}:${m.type === 'buttons' ? m.buttons.map((b) => b.id).join(',') : m.text}`;
+}
+
+module.exports = { verifySignature, summarize, createDeduper, replyFor, describeReply };

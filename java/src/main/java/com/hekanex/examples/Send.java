@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -43,9 +44,22 @@ public final class Send {
         return post("/instances/" + instanceId + "/messages", Map.of("type", "buttons", "to", to, "text", text, "buttons", buttons));
     }
 
+    /** Cualquier tipo: {@code message} es el cuerpo sin {@code to} ({@code type}, {@code text}, {@code buttons}…). */
+    public static String sendMessage(String instanceId, String to, Map<String, Object> message) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>(message);
+        body.put("to", to);
+        return post("/instances/" + instanceId + "/messages", body);
+    }
+
     /** Lo mismo por el sandbox (clave nx_test_): tu teléfono tiene que haber enviado {@code join <código>}. */
+    public static String sandbox(String to, Map<String, Object> message) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>(message);
+        body.put("to", to);
+        return post("/sandbox/messages", body);
+    }
+
     public static String sandboxText(String to, String text) throws Exception {
-        return post("/sandbox/messages", Map.of("to", to, "text", text));
+        return sandbox(to, Map.of("type", "text", "text", text));
     }
 
     /** {@code java -cp ... com.hekanex.examples.Send 59170000000 "Hola" [instanceId]}: sin instanceId usa el sandbox. */

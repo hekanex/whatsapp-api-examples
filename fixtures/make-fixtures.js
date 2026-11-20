@@ -28,17 +28,30 @@ const events = {
   '15-sandbox-button': [rec('15', { instance_id: 'sandbox', sandbox: true, type: 'interactive', text: 'No', context: { message_id: 'wamid.SBX1' }, interactive: { kind: 'button_reply', id: 'sub_no', title: 'No' } }), 'tap:button_reply:sub_no:ctx=wamid.SBX1'],
   '17-sample': [rec('17', { sample: true, type: 'interactive', text: 'Sí, suscribime', context: { message_id: 'wamid.SAMPLE-ENVIO' }, interactive: { kind: 'button_reply', id: 'sub_ok', title: 'Sí, suscribime' } }), 'sample:interactive'],
   '16-unknown-event': [{ event: 'flow.completed', version: 'v2', delivery_id: 'dlv-16', timestamp: T, data: {} }, 'ignored:flow.completed'],
+  '18-sandbox-text': [rec('18', { instance_id: 'sandbox', sandbox: true, type: 'text', text: 'Hola desde el sandbox' }), 'text:Hola desde el sandbox'],
+};
+
+// Qué contesta el ejemplo a cada evento (`replyFor` en los tres lenguajes): por dónde, de qué tipo y con qué ids o texto.
+// Se contesta por la misma vía por la que llegó: la línea del evento (`instance_id`) o el sandbox. Al resto, nada.
+const replies = {
+  '01-text': 'instance:buttons:sub_ok,sub_no',
+  '02-button': 'instance:text:¡Listo, te avisamos!',
+  '03-list': 'instance:text:Elegiste: Chiquitos',
+  '15-sandbox-button': 'sandbox:text:Está bien, no te molestamos.',
+  '18-sandbox-text': 'sandbox:buttons:sub_ok,sub_no',
 };
 
 const dir = path.join(__dirname, 'events');
 fs.mkdirSync(dir, { recursive: true });
-const signatures = {}, expected = {};
+const signatures = {}, expected = {}, expectedReplies = {};
 for (const [name, [obj, summary]] of Object.entries(events)) {
   const raw = JSON.stringify(obj); // cuerpo crudo exacto: sin salto de línea final
   fs.writeFileSync(path.join(dir, `${name}.json`), raw, 'utf8');
   signatures[name] = 'sha256=' + createHmac('sha256', SECRET).update(raw, 'utf8').digest('hex');
   expected[name] = summary;
+  expectedReplies[name] = replies[name] || 'none';
 }
 fs.writeFileSync(path.join(__dirname, 'signatures.json'), JSON.stringify({ secret: SECRET, signatures }, null, 2));
 fs.writeFileSync(path.join(__dirname, 'expected.json'), JSON.stringify(expected, null, 2));
+fs.writeFileSync(path.join(__dirname, 'replies.json'), JSON.stringify(expectedReplies, null, 2));
 console.log(`${Object.keys(events).length} eventos generados`);

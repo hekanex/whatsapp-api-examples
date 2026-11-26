@@ -105,6 +105,10 @@ El envío devuelve un `delivery_id`; `message.sent` trae ese `delivery_id` junto
 
 `fixtures/` tiene 18 eventos de ejemplo **firmados** (cuerpos crudos, con datos inventados y el teléfono imposible `000000000000`), la firma de cada uno, el resumen esperado y la respuesta esperada (`replies.json`). Los cinco lenguajes los leen y deben coincidir, y el CI los corre en cada push. Para regenerarlos: `node fixtures/make-fixtures.js`.
 
+## ¿Te trabaste o querés una mano?
+
+Si algo no sale, tenés una duda sobre cómo conectar tu sistema, o querés contarnos qué estás armando, escribinos por [WhatsApp](https://wa.me/59161511930?text=Hola%20Hekanex%2C%20encontr%C3%A9%20los%20ejemplos%20en%20GitHub.%20Me%20interesa%3A%20) o abrí un *issue*. Con gusto lo pensamos juntos.
+
 ## Licencia
 
 MIT. Usalo, copialo, cambialo.

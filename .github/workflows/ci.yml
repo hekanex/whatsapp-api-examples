@@ -3,6 +3,10 @@ on:
   push:
   pull_request:
 
+# El repo es público: el CI solo lee y no usa secretos.
+permissions:
+  contents: read
+
 jobs:
   fixtures:
     # Los eventos de ejemplo son deterministas: regenerarlos no debe cambiar nada.

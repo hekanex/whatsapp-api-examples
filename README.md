@@ -14,7 +14,20 @@ Cada uno hace lo mismo:
 
 ## Probar en 5 minutos, sin número propio (sandbox)
 
-1. Pedí una clave de **test** (`nx_test_…`) y tu **código de unión** en el panel de developers de PulseChat.
+#### Tu cuenta de developer, gratis y con enlace mágico
+
+Para usar el número de pruebas (sandbox) de WhatsApp no hace falta una línea propia ni una tarjeta: te registrás como
+developer con tu correo.
+
+1. Entrá a https://pulsechat.hekanex.com/auth/login y tocá **Enviar enlace mágico**.
+2. Escribí tu correo. Te llega un enlace que vale 15 minutos y sirve una sola vez; al abrirlo se crea tu cuenta de
+   developer, sin contraseña.
+3. En **Desarrolladores** creás tu clave de test (`nx_test_…`), ves tu código de unión y el número del sandbox, y
+   configurás tu webhook.
+
+Al registrarte aceptás los [términos para developers](https://hekanex.com/legal/terminos-developers).
+
+1. Con tu cuenta de developer, pedí una clave de **test** (`nx_test_…`) y tu **código de unión** en el panel de PulseChat.
 2. Desde tu teléfono, enviá `join <código>` al número del sandbox. La sesión dura 72 horas.
 3. Creá un webhook en el panel apuntando a tu receptor (con [ngrok](https://ngrok.com): `ngrok http 3000`) y guardá el **secreto** que te muestra una sola vez.
 4. Levantá el receptor de tu lenguaje (abajo) con `API_KEY=nx_test_…`: así también **contesta**, por el sandbox.
